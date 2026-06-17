@@ -1,0 +1,29 @@
+ENTRY(start)
+SECTIONS
+{
+    /* Kernel starts at 0x80000 */
+    . = 0x80000; 
+
+    /* .text contains executable instructions */
+    .text : {
+        *(.text)
+    }
+
+    /* Read-only data. */
+    .rodata : {
+        *(.rodata)
+    }
+
+    /* Move the current address to the next multiple of 16. */
+    . = ALIGN(16);
+    .data : {
+        *(.data)
+    }
+
+    /* Contains uninitialized globals. */
+    .bss : {
+        bss_start = .;
+        *(.bss)
+        bss_end = .;
+    }
+}

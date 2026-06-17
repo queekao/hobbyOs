@@ -1,0 +1,24 @@
+#include "uart.h"
+#include "print.h"
+#include "debug.h"
+#include "lib.h"
+
+void KMain(void)
+{
+    uint64_t value = 0x1234567890ABCDEF;
+    init_uart();
+    write_string("Hello this is from PI 5\r\n");
+    printk("Test Number %d\r\n", value);
+    printk("Test Number %x\r\n", value);
+    printk("We are at EL %u\r\n", (uint64_t)get_el());
+
+    char *p = (char *)0xffff000000000000; // define address is considered to be char.
+    *p = 1;
+    printk("This message shouldn't be printed.\r\n");
+
+    ASSERT(0);
+    while (1)
+    {
+        ;
+    }
+}
