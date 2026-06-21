@@ -19,5 +19,6 @@ unsigned char read_char(void);
 void write_char(unsigned char c);
 void write_string(const char *string);
 void init_uart(void);
+void uart_handler(void);
 
 #endif

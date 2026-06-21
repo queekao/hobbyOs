@@ -3,12 +3,21 @@
 #include "exception.h"
 #include "irq.h"
 #include "lib.h"
+#include "uart.h"
 void enable_timer(void);
 uint32_t read_timer_status(void);
 void set_timer_interval(uint32_t value);
 uint32_t read_timer_freq(void);
 static uint32_t timer_interval = 0;
 static uint64_t ticks = 0;
+
+void init_interrupt_controller(void)
+{
+    out_word(DISABLE_BASIC_IRQS, 0xffffffff);
+    out_word(DISABLE_IRQS_1, 0xffffffff);
+    out_word(DISABLE_IRQS_2, 0xffffffff);
+    out_word(ENABLE_IRQS_2, (1 << 25));
+}
 
 void init_timer(void)
 {
@@ -35,6 +44,12 @@ static void time_interrupt_handler(void)
         set_timer_interval(timer_interval);
     }
 }
+
+static uint32_t get_irq_number(void)
+{
+    return in_word(IRQ_BASIC_PENDING);
+}
+
 void handler(uint64_t numid, uint64_t esr, uint64_t elr)
 {
     uint32_t irq;
@@ -56,9 +71,18 @@ void handler(uint64_t numid, uint64_t esr, uint64_t elr)
         }
         else
         {
-            printk("Unknown irq\r\n");
-            while (1)
+            irq = get_irq_number();
+            if (irq & (1 << 19))
             {
+                // Check if the interrupt is pending register
+                uart_handler();
+            }
+            else
+            {
+                printk("Unknown irq\r\n");
+                while (1)
+                {
+                }
             }
         }
 #else
