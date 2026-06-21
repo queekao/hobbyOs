@@ -18,7 +18,7 @@
 .global get_el
 
 get_el:
-    mrs x0, currentel
+    mrs x0, currentel // Current Exception Level
     lsr x0, x0, #2 // Shift right x0 by 2 bits 1100
     ret
 

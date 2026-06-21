@@ -1,7 +1,7 @@
 #ifndef UART_H
 #define UART_H
 
-#define UART0_BASE 0x1F00030000ULL
+#define UART0_BASE 0x1F00030000ULL // Unsigned Long Long.
 
 #define UART0_DR (UART0_BASE + 0x00)
 #define UART0_FR (UART0_BASE + 0x18)

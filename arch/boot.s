@@ -21,7 +21,7 @@ kernel_entry:
     mov x0, #(1<<31)   // set bit31 to 1
     msr hcr_el2, x0 // Copy the value in x0 into the HCR_EL2 system register.
 
-    mov x0, #0b1111000101
+    mov x0, #0b1111000101 // Change to EL1
     msr spsr_el2, x0 // move to pstate
 
     adr x0, el1_entry

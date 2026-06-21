@@ -1,3 +1,11 @@
+/*
+This file decide:
+Where code goes
+Where data goes
+Where BSS goes
+What the entry point is
+What symbols exist
+*/
 ENTRY(start)
 SECTIONS
 {
