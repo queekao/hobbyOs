@@ -72,7 +72,7 @@ int printk(const char *format, ...)
     char *string = 0;
     va_list args;
 
-    va_start(args, format); // a macrs work with variadic function.
+    va_start(args, format); // a macro work with variadic function.
     for (int i = 0; format[i] != '\0'; i++)
     {
         if (format[i] != '%')

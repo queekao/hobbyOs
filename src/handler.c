@@ -12,9 +12,13 @@ static uint64_t ticks = 0;
 
 void init_timer(void)
 {
+#if BOARD_HAS_LEGACY_LOCAL_TIMER
     timer_interval = read_timer_freq() / 100;
     enable_timer();
     out_word(CNTP_EL0, (1 << 1));
+#else
+    timer_interval = 0;
+#endif
 }
 static void time_interrupt_handler(void)
 {
@@ -27,7 +31,6 @@ static void time_interrupt_handler(void)
         {
             printk("timer %d \r\n", ticks);
         }
-        printk("timer \r\n");
         // set the timer value
         set_timer_interval(timer_interval);
     }
@@ -44,6 +47,7 @@ void handler(uint64_t numid, uint64_t esr, uint64_t elr)
         {
         }
     case IRQ_EXCEPTION:
+#if BOARD_HAS_LEGACY_LOCAL_TIMER
         // Read interrupt source register
         irq = in_word(CNTP_STATUS_EL0);
         if (irq & (1 << 1))
@@ -57,10 +61,17 @@ void handler(uint64_t numid, uint64_t esr, uint64_t elr)
             {
             }
         }
+#else
+        (void)irq;
+        printk("IRQ is not configured for this board\r\n");
+        while (1)
+        {
+        }
+#endif
         break;
 
     default:
-        printk("unknown exception\r\n");
+        printk("unknown exception numid=%d esr=%x elr=%x\r\n", numid, esr, elr);
         while (1)
         {
         }

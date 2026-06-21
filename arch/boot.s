@@ -12,7 +12,7 @@ end:
 
 kernel_entry:
     // check if system register si EL2
-    mrs x0, currentel
+    mrs x0, currentel // this currentel specific for AArch64
     lsr x0, x0, #2
     cmp x0, #2
     bne end

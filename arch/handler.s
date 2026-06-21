@@ -28,6 +28,7 @@ current_el_sp0_serror:
 current_el_spn_sync:
     b sync_handler
 
+.balign 0x80
 current_el_spn_irq:
     b irq_handler
 
@@ -245,6 +246,6 @@ read_timer_status:
     ret
 
 enable_irq:
-    // mask irq bit in the pstate
+    // mask irq bit in the pstate, #1 = clear FIQ mask, #2 = clear IRQ mask, #4 = clear SError mask, #8 = clear Debug mask
     msr daifclr, #2
     ret

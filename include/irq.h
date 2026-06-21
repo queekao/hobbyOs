@@ -1,8 +1,11 @@
 #ifndef _IRQ_H
 #define _IRQ_H
 
-// memory map register for timer interrupt 
-#define CNTP_EL0            (0x40000040)
-#define CNTP_STATUS_EL0     (0x40000060)
+#include "board/board.h"
+
+#if BOARD_HAS_LEGACY_LOCAL_TIMER
+#define CNTP_EL0 BOARD_CNTP_IRQ_CTRL
+#define CNTP_STATUS_EL0 BOARD_CNTP_IRQ_STATUS
+#endif
 
 #endif

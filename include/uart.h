@@ -1,7 +1,9 @@
 #ifndef UART_H
 #define UART_H
 
-#define UART0_BASE 0x1F00030000ULL // Unsigned Long Long.
+#include "board/board.h"
+
+#define UART0_BASE BOARD_UART0_BASE
 
 #define UART0_DR (UART0_BASE + 0x00)
 #define UART0_FR (UART0_BASE + 0x18)
