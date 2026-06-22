@@ -17,6 +17,13 @@
 #define DISABLE_IRQS_2      (BASE_ADDR + 0xB220)
 #define DISABLE_BASIC_IRQS  (BASE_ADDR + 0xB224)
 
+// For real pi3 specifically
+#define TIMER_LOAD          (BASE_ADDR + 0xB400)
+#define TIMER_CTL           (BASE_ADDR + 0xB408)
+#define TIMER_ACK           (BASE_ADDR + 0xB40C)
+#define TIMER_MSKIRQ        (BASE_ADDR + 0xB414)
+#define TIMER_PREDIV        (BASE_ADDR + 0xB41c)
+
 #endif
 
 #endif

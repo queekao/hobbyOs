@@ -48,7 +48,7 @@ void init_uart(void)
     out_word(UART0_CR, 0);
     out_word(UART0_IBRD, 26);
     out_word(UART0_FBRD, 3);
-    // (1 << 4) FIFO buffer for LCRH
+    // (1 << 4) FIFO buffer for LCRH -> for One interrupt per character
     out_word(UART0_LCRH, (1 << 5) | (1 << 6));          // enable bit 4-6 in line register
     out_word(UART0_IMSC, (1 << 4));                     // (1 << 4) receving interrupt mask
     out_word(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9)); // bit 0 enable uart, bit 8-9 enable receive and transmit
