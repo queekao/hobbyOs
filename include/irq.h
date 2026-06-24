@@ -3,7 +3,7 @@
 
 #include "board/board.h"
 
-#if BOARD_HAS_LEGACY_LOCAL_TIMER
+#if defined(BOARD_PI3)
 #define CNTP_EL0 BOARD_CNTP_IRQ_CTRL
 #define CNTP_STATUS_EL0 BOARD_CNTP_IRQ_STATUS
 
@@ -23,7 +23,21 @@
 #define TIMER_ACK           (BASE_ADDR + 0xB40C)
 #define TIMER_MSKIRQ        (BASE_ADDR + 0xB414)
 #define TIMER_PREDIV        (BASE_ADDR + 0xB41c)
+#endif
 
+#if defined(BOARD_PI5)
+#define GICD_BASE BOARD_GICD_BASE
+#define GICC_BASE BOARD_GICC_BASE
+#define TIMER_IRQ BOARD_TIMER_IRQ
+
+#define GICD_CTLR       (GICD_BASE + 0x000)
+#define GICD_ISENABLER0 (GICD_BASE + 0x100)
+#define GICD_IPRIORITYR (GICD_BASE + 0x400)
+
+#define GICC_CTLR       (GICC_BASE + 0x000)
+#define GICC_PMR        (GICC_BASE + 0x004)
+#define GICC_IAR        (GICC_BASE + 0x00C)
+#define GICC_EOIR       (GICC_BASE + 0x010)
 #endif
 
 #endif

@@ -15,6 +15,7 @@ $(error Unsupported BOARD '$(BOARD)'. Use BOARD=pi3, BOARD=pi4, or BOARD=pi5)
 endif
 
 CFLAGS  = -std=c99 -ffreestanding -mgeneral-regs-only -Iinclude -D$(BOARD_DEFINE)
+ASFLAGS = -Iinclude -D$(BOARD_DEFINE)
 LDFLAGS = -nostdlib -T link.lds
 
 C_SRCS := $(shell find src -name "*.c")
@@ -35,7 +36,7 @@ kernel8.img: kernel
 	$(CC) $(CFLAGS) -c $< -o $@
 
 %.o: %.s
-	$(CC) -c $< -o $@
+	$(CC) $(ASFLAGS) -x assembler-with-cpp -c $< -o $@
 
 clean:
 	find . -type f -name "*.o" -delete

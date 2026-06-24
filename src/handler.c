@@ -13,23 +13,36 @@ static uint64_t ticks = 0;
 
 void init_interrupt_controller(void)
 {
+#if defined(BOARD_PI3)
     out_word(DISABLE_BASIC_IRQS, 0xffffffff);
     out_word(DISABLE_IRQS_1, 0xffffffff);
     out_word(DISABLE_IRQS_2, 0xffffffff);
     out_word(ENABLE_IRQS_2, (1 << 25)); // enable interrupt for uart (Bit Position = IRQ Number - Base IRQ of the Register)
     // out_word(ENABLE_IRQS_1, 1); // for real pi3
+#elif defined(BOARD_PI5)
+    out_word(GICD_CTLR, 0);
+    out_word(GICD_IPRIORITYR + ((TIMER_IRQ / 4) * 4), 0x80808080);
+    out_word(GICD_ISENABLER0, (1U << TIMER_IRQ));
+    out_word(GICD_CTLR, 1);
+
+    out_word(GICC_PMR, 0xff);
+    out_word(GICC_CTLR, 1);
+#endif
 }
 
 void init_timer(void)
 {
-#if BOARD_HAS_LEGACY_LOCAL_TIMER
+#if defined(BOARD_PI3)
     timer_interval = read_timer_freq() / 100;
     enable_timer();
     out_word(CNTP_EL0, (1 << 1));
+    out_word(TIMER_CTL, 0b10100010);
     // FOR real pi3
     // out_word(TIMER_PREDIV, 0x7d);
     // out_word(TIMER_LOAD, 19841);
-    out_word(TIMER_CTL, 0b10100010);
+#elif defined(BOARD_PI5)
+    timer_interval = read_timer_freq() / 100;
+    enable_timer();
 #else
     timer_interval = 0;
 #endif
@@ -65,7 +78,13 @@ static void time_interrupt_handler(uint64_t spsr)
 
 static uint32_t get_irq_number(void)
 {
+#if defined(BOARD_PI3)
     return in_word(IRQ_BASIC_PENDING);
+#elif defined(BOARD_PI5)
+    return in_word(GICC_IAR);
+#else
+    return 0;
+#endif
 }
 
 void handler(uint64_t numid, uint64_t esr, uint64_t elr)
@@ -80,16 +99,12 @@ void handler(uint64_t numid, uint64_t esr, uint64_t elr)
         {
         }
     case IRQ_EXCEPTION:
-#if BOARD_HAS_LEGACY_LOCAL_TIMER
+#if defined(BOARD_PI3)
         // Read interrupt source register
         irq = in_word(CNTP_STATUS_EL0);
 
         // Bit 0 returning value for real pi3
-        if (irq & (1))
-        {
-            time_interrupt_handler(esr);
-        }
-        else if (irq & (1 << 1))
+        if (irq & (1) || irq & (1 << 1))
         {
             time_interrupt_handler(esr);
         }
@@ -110,6 +125,20 @@ void handler(uint64_t numid, uint64_t esr, uint64_t elr)
                 }
             }
         }
+#elif defined(BOARD_PI5)
+        irq = get_irq_number();
+        if ((irq & 0x3ff) == TIMER_IRQ)
+        {
+            time_interrupt_handler(esr);
+        }
+        else
+        {
+            printk("Unknown irq %d\r\n", irq & 0x3ff);
+            while (1)
+            {
+            }
+        }
+        out_word(GICC_EOIR, irq);
 #else
         (void)irq;
         printk("IRQ is not configured for this board\r\n");
