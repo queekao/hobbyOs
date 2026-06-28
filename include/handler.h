@@ -1,7 +1,6 @@
 #ifndef _HANDLER_H
 #define _HANDLER_H
 
-// memory map register for timer interrupt
 void init_timer(void);
 void enable_irq(void);
 void init_interrupt_controller(void);

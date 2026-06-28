@@ -1,13 +1,15 @@
 #ifndef _IRQ_H
 #define _IRQ_H
 
+//NOTE: memory map register(record hardware peripheral) for timer interrupt
+
 #include "board/board.h"
+#include "memory.h"
 
 #if defined(BOARD_PI3)
-#define CNTP_EL0 BOARD_CNTP_IRQ_CTRL
-#define CNTP_STATUS_EL0 BOARD_CNTP_IRQ_STATUS
-
-#define BASE_ADDR BOARD_MMIO_BASE
+#define CNTP_EL0             P2V(BOARD_CNTP_IRQ_CTRL)
+#define CNTP_STATUS_EL0      P2V(BOARD_CNTP_IRQ_STATUS)
+#define BASE_ADDR            P2V(BOARD_MMIO_BASE)
 
 #define IRQ_BASIC_PENDING   (BASE_ADDR + 0xB200)
 #define ENABLE_IRQS_1       (BASE_ADDR + 0xB210) // irq 0-31       
@@ -26,8 +28,8 @@
 #endif
 
 #if defined(BOARD_PI5)
-#define GICD_BASE BOARD_GICD_BASE
-#define GICC_BASE BOARD_GICC_BASE
+#define GICD_BASE P2V(BOARD_GICD_BASE)
+#define GICC_BASE P2V(BOARD_GICC_BASE)
 #define TIMER_IRQ BOARD_TIMER_IRQ
 
 #define GICD_CTLR       (GICD_BASE + 0x000)

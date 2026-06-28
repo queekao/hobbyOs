@@ -1,9 +1,11 @@
+// Reference Developer Manual: https://pip-assets.raspberrypi.com/categories/579-raspberry-pi-zero/documents/RP-008249-DS-1-bcm2835-peripherals.pdf
 #ifndef UART_H
 #define UART_H
 
 #include "board/board.h"
+#include "memory.h"
 
-#define UART0_BASE BOARD_UART0_BASE
+#define UART0_BASE P2V(BOARD_UART0_BASE)
 
 #define UART0_DR (UART0_BASE + 0x00)
 #define UART0_FR (UART0_BASE + 0x18)

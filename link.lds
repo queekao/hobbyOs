@@ -9,8 +9,8 @@ What symbols exist
 ENTRY(start)
 SECTIONS
 {
-    /* Kernel starts at 0x80000 */
-    . = 0x80000; 
+    /* Kernel starts at 0xffff000000080000 */
+    . = 0xffff000000080000;
 
     /* .text contains executable instructions */
     .text : {

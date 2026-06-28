@@ -25,10 +25,11 @@ ASFLAGS = -Iinclude $(addprefix -D,$(BOARD_DEFINE))
 LDFLAGS = -nostdlib -T link.lds
 
 C_SRCS := $(shell find src -name "*.c")
-S_SRCS := $(shell find arch -name "*.s")
+S_SRCS := $(shell find arch -name "*.S")
+S_OBJS := $(S_SRCS:.S=.o)
 
 BOOT_OBJ := arch/boot.o # boot.o file must be first
-OBJS := $(BOOT_OBJ) $(filter-out $(BOOT_OBJ),$(S_SRCS:.s=.o)) $(C_SRCS:.c=.o)
+OBJS := $(BOOT_OBJ) $(filter-out $(BOOT_OBJ),$(S_OBJS)) $(C_SRCS:.c=.o)
 
 all: kernel8.img
 
@@ -41,7 +42,7 @@ kernel8.img: kernel
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-%.o: %.s
+%.o: %.S
 	$(CC) $(ASFLAGS) -x assembler-with-cpp -c $< -o $@
 
 clean:

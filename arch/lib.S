@@ -41,7 +41,7 @@ memset:
     beq memset_end
 
 set:
-    // goto set:
+    // goto set
     strb w1, [x0], #1
     subs x2, x2, #1
     bne set
