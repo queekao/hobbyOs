@@ -18,7 +18,7 @@ void KMain(void)
     printk("Test Number %d\r\n", value);
     printk("Test Number %x\r\n", value);
     printk("We are at EL %u\r\n", (uint64_t)get_el());
-    // init_timer();
+    init_timer();
     init_interrupt_controller();
     enable_irq();
     /// USE FOR TESTING SYNC ERROR ///

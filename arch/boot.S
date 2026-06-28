@@ -69,5 +69,5 @@ el1_entry:
 
 el0_entry:
     // processor sleep
-    // wfi
+    wfi
     b end

@@ -93,7 +93,7 @@ sync_handler:
     str x30, [sp, #(16*15)]
 
     mov x0, #1
-    mrs x1, spsr_el1 //esr_el1 // Hold the information about current exception
+    mrs x1, esr_el1 //spsr_el1 // Hold the information about current exception
     mrs x2, elr_el1 // Hold the information about return address
     bl handler
 

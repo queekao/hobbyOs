@@ -52,7 +52,7 @@ void init_timer(void)
     timer_interval = 0;
 #endif
 }
-static void time_interrupt_handler(uint64_t spsr)
+static void time_interrupt_handler(uint64_t esr)
 {
 #if defined(BOARD_PI3) && BOARD_PI3_USES_SYSTEM_TIMER
     uint32_t mask = in_word(TIMER_MSKIRQ);
@@ -61,7 +61,7 @@ static void time_interrupt_handler(uint64_t spsr)
         ticks++;
         if (ticks % 100 == 0)
         {
-            printk("timer %d %x\r\n", ticks, spsr);
+            printk("timer %d %x\r\n", ticks, esr);
         }
         out_word(TIMER_ACK, 1);
     }
@@ -73,7 +73,7 @@ static void time_interrupt_handler(uint64_t spsr)
         ticks++; // Make sure interrupt is called each 100ms.
         if (ticks % 100 == 0)
         {
-            printk("timer %d %x\r\n", ticks, spsr);
+            printk("timer %d %x\r\n", ticks, esr);
         }
         // set the timer value
         set_timer_interval(timer_interval);
