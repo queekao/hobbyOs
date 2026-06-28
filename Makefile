@@ -25,7 +25,12 @@ ASFLAGS = -Iinclude $(addprefix -D,$(BOARD_DEFINE))
 LDFLAGS = -nostdlib -T link.lds
 
 C_SRCS := $(shell find src -name "*.c")
-S_SRCS := $(shell find arch -name "*.S")
+ALL_S_SRCS := $(shell find arch -name "*.S")
+ifeq ($(BOARD),pi5)
+S_SRCS := $(filter-out arch/mmu.S,$(ALL_S_SRCS))
+else
+S_SRCS := $(filter-out arch/mmu_pi5.S,$(ALL_S_SRCS))
+endif
 S_OBJS := $(S_SRCS:.S=.o)
 
 BOOT_OBJ := arch/boot.o # boot.o file must be first
