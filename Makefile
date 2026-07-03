@@ -26,11 +26,19 @@ LDFLAGS = -nostdlib -T link.lds
 
 C_SRCS := $(shell find src -name "*.c")
 ALL_S_SRCS := $(shell find arch -name "*.S")
-ifeq ($(BOARD),pi5)
-S_SRCS := $(filter-out arch/mmu.S,$(ALL_S_SRCS))
+MMU_COMMON_SRC := arch/mmu/mmu.S
+MMU_SRCS := $(wildcard arch/mmu/*.S)
+MMU_BOARD_SRCS := $(wildcard arch/mmu/mmu_pi*.S)
+ifeq ($(BOARD),pi3)
+MMU_BOARD_SRC := arch/mmu/mmu_pi3.S
+else ifeq ($(BOARD),pi4)
+MMU_BOARD_SRC := arch/mmu/mmu_pi4.S
+else ifeq ($(BOARD),pi5)
+MMU_BOARD_SRC := arch/mmu/mmu_pi5.S
 else
-S_SRCS := $(filter-out arch/mmu_pi5.S,$(ALL_S_SRCS))
+$(error No MMU implementation for BOARD=$(BOARD))
 endif
+S_SRCS := $(filter-out $(MMU_SRCS),$(ALL_S_SRCS)) $(MMU_COMMON_SRC) $(MMU_BOARD_SRC)
 S_OBJS := $(S_SRCS:.S=.o)
 
 BOOT_OBJ := arch/boot.o # boot.o file must be first
