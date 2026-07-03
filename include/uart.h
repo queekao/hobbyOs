@@ -3,7 +3,7 @@
 #define UART_H
 
 #include "board/board.h"
-#include "memory.h"
+#include "memory_management.h"
 
 #define UART0_BASE P2V(BOARD_UART0_BASE)
 

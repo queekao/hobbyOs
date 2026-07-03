@@ -4,7 +4,7 @@
 //NOTE: memory map register(record hardware peripheral) for timer interrupt
 
 #include "board/board.h"
-#include "memory.h"
+#include "memory_management.h"
 
 #if defined(BOARD_PI3)
 #define CNTP_EL0             P2V(BOARD_CNTP_IRQ_CTRL)

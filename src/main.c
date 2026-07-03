@@ -7,11 +7,13 @@
 #include "lib.h"
 #include "handler.h"
 #include "board/board.h"
+#include "memory_management.h"
 
 void KMain(void)
 {
     uint64_t value = 0x1234567890ABCDEF;
     init_uart();
+    init_memory();
     write_string("Hello this is from ");
     write_string(BOARD_NAME);
     write_string("\r\n");

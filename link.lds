@@ -34,4 +34,8 @@ SECTIONS
         *(.bss)
         bss_end = .;
     }
+
+    /*Current position of the end of the kernel*/
+    kernel_end = .;
+    end = .;
 }
