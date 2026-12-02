@@ -4,7 +4,7 @@ OBJCOPY = aarch64-unknown-linux-gnu-objcopy
 
 BOARD ?= pi3
 PI3_TARGET ?= qemu
-
+DISK_IMAGE ?= ../Image/disk.img
 ifeq ($(BOARD),pi3)
 BOARD_DEFINE = BOARD_PI3
 ifeq ($(PI3_TARGET),real)
@@ -49,8 +49,11 @@ all: kernel8.img
 kernel: $(OBJS)
 	$(LD) $(LDFLAGS) -o $@ $^
 
-kernel8.img: kernel
-	$(OBJCOPY) -O binary $< $@
+kernel8.img: kernel $(DISK_IMAGE) FORCE
+	$(OBJCOPY) -O binary $< "$@.tmp"
+	cat "$(DISK_IMAGE)" >> "$@.tmp"
+	mv "$@.tmp" "$@"
+FORCE:
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -62,4 +65,4 @@ clean:
 	find . -type f -name "*.o" -delete
 	rm -f  kernel kernel8.img
 
-.PHONY: all clean
+.PHONY: all clean FORCE

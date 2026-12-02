@@ -1,3 +1,5 @@
+.equ FS_BASE, 0xffff000030000000 // load the file after paging
+.equ FS_SIZE, 101*16*63*512 // CHS=101/16/63 with 50MB
 .section .text
 .global start
 
@@ -42,6 +44,12 @@ el1_entry:
     mov sp, #0x80000
     bl setup_vm
     bl enable_mmu
+
+    ldr x0, =FS_BASE
+    ldr x1, =kernel_file_end // copy to x0
+    ldr x2, =FS_SIZE
+
+    bl memcpy
 
     ldr x0, = bss_start
     ldr x1, = bss_end

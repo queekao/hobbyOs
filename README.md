@@ -54,7 +54,35 @@ make -B BOARD=pi5
 make clean
 ```
 
+## Monitoring
+```sh
+picocom -b 115200 $(ls /dev/tty.usb* | head -n 1)
+```
+
 The resulting boot image is `kernel8.img`.
+
+## Disk image and FAT16 layout
+
+The disk image used by the build (`DISK_IMAGE`, default `../Image/disk.img`)
+contains a FAT16 partition with the following layout:
+
+| Property | Value |
+| --- | ---: |
+| Partition start LBA | `63` |
+| Bytes per sector | `512` |
+| Sectors per cluster | `4` |
+| Cluster size | `2,048` bytes (2 KiB) |
+| Total partition sectors | `101,745` |
+| Data clusters | `25,378` |
+
+The cluster count is calculated from the FAT boot sector after accounting for
+the reserved sector, both FAT tables, and the root directory. These values were
+read from the disk image; update them if the image is repartitioned or
+reformatted.
+
+FAT16 reserves cluster IDs `0` and `1`, so they do not identify file data.
+The first usable data cluster is ID `2`; with 25,378 data clusters, this volume's
+usable IDs range from `2` through `25,379` inclusive.
 
 ## Running Raspberry Pi 3 in QEMU
 
@@ -83,10 +111,12 @@ entries map physical memory into the higher half using:
 virtual address = 0xffff000000000000 + physical address
 ```
 
-The Pi 3 and Pi 4 translation setup is implemented in `arch/mmu.S`.
+Shared translation-register setup, table storage, and mapping helpers are in
+`arch/mmu/mmu.S`. Board-specific mappings are kept separately in
+`arch/mmu/mmu_pi3.S`, `arch/mmu/mmu_pi4.S`, and `arch/mmu/mmu_pi5.S`.
 
-Pi 5 uses `arch/mmu_pi5.S` because its peripheral addresses are above the
-32-bit physical-address range:
+Pi 5 requires its separate mapping implementation because its peripheral
+addresses are above the 32-bit physical-address range:
 
 | Region | Physical range | PUD index |
 | --- | --- | ---: |
@@ -101,7 +131,8 @@ level-2 block descriptors map 2 MiB each. Pi 5 configures `TCR_EL1.IPS` for
 ## Source layout
 
 ```text
-arch/                 AArch64 boot, exception, library, and MMU assembly
+arch/                 AArch64 boot, exception, and library assembly
+arch/mmu/             Shared and board-specific MMU assembly
 include/board/        Board-specific physical addresses and configuration
 src/                  Kernel, UART, interrupt, timer, and printing code
 link.lds              Higher-half kernel linker script

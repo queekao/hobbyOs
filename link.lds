@@ -22,11 +22,12 @@ SECTIONS
         *(.rodata)
     }
 
-    /* Move the current address to the next multiple of 16. */
-    . = ALIGN(16);
     .data : {
         *(.data)
     }
+
+    /* End of file-backed kernel bytes; the disk image is appended here. */
+    kernel_file_end = ADDR(.data) + SIZEOF(.data);
 
     /* Contains uninitialized globals. */
     .bss : {

@@ -6,14 +6,24 @@
 #include "debug.h"
 #include "lib.h"
 #include "handler.h"
-#include "board/board.h"
+#include "file.h"
 #include "memory_management.h"
+#include "board/board.h"
 
 void KMain(void)
 {
     uint64_t value = 0x1234567890ABCDEF;
     init_uart();
     init_memory();
+    init_fs();
+    // allocate one page 2MB (NOTE: so the file size should be less than 2MB)
+    void *p = kalloc();
+    ASSERT(p != NULL);
+
+    if (load_file("CLUSTER.TXT", (uint64_t)p) == 0)
+    {
+        printk("File data: %s\r\n", p);
+    }
     write_string("Hello this is from ");
     write_string(BOARD_NAME);
     write_string("\r\n");
@@ -22,7 +32,7 @@ void KMain(void)
     printk("We are at EL %u\r\n", (uint64_t)get_el());
     init_timer();
     init_interrupt_controller();
-    enable_irq();
+    // enable_irq();
     /// USE FOR TESTING SYNC ERROR ///
     // char *p = (char *)0xffff000000000000; // define address is considered to be char.
     // *p = 1;
