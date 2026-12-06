@@ -46,8 +46,13 @@ el1_entry:
     bl enable_mmu
 
     ldr x0, =FS_BASE
-    ldr x1, =kernel_file_end // copy to x0
-    ldr x2, =FS_SIZE
+    // ldr x1, =kernel_file_end // copy to x0
+    // ldr x2, =FS_SIZE
+    
+    // Use incbin fo load the disk.img
+    ldr x1, =fsimg_start // copy to x0
+    ldr x2, =fsimg_end
+    sub x2, x2, x1
 
     bl memcpy
 
@@ -67,14 +72,13 @@ el1_entry:
 // note:
     // If the loop close, it will run to the EL0
     // mov x0, #0b1111000000 // Change to EL0 -> 3C0H = 0x3c0 = 1111000000
-    mov x0, #0 // enable timer interrupt
-    msr spsr_el1, x0
-    adr x0, el0_entry
-    msr elr_el1, x0
-    eret
+    // mov x0, #0 // the value that will be restored into PSTATE from SPSR_EL1
+    // msr spsr_el1, x0
+    // adr x0, el0_entry
+    // msr elr_el1, x0
+    // eret
 
     //b end
-
 el0_entry:
     // processor sleep
     wfi

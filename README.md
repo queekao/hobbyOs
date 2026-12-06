@@ -128,6 +128,16 @@ Each PUD entry selects a separate level-2 table covering a 1 GiB window. The
 level-2 block descriptors map 2 MiB each. Pi 5 configures `TCR_EL1.IPS` for
 40-bit physical addresses.
 
+## Process stack and trap frame
+
+Each process currently gets one 2 MiB stack allocation. Function calls use this
+same stack by moving the stack pointer; they do not get a separate stack for
+each function. `process->tf` is intended to point near the top of that
+allocation, where the saved CPU register context (the trap frame) can live. It
+is a context record, not another stack. The exception assembly currently saves
+registers on the active stack and is not yet connected to `process->tf`, so
+this process trap-frame setup is not active yet.
+
 ## Source layout
 
 ```text

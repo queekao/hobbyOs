@@ -28,6 +28,8 @@ struct Page {
 #define TABLE_ENTRY     (1 << 1)
 #define BLOCK_ENTRY     (0 << 1)
 #define ENTRY_ACCESSED  (1 << 10)
+#define USER_ACCESS     (1ULL << 6) // AP[2:1] = 01: EL0 and EL1 read/write
+#define USER            USER_ACCESS
 #define NORMAL_MEMORY   (1 << 2)
 #define DEVICE_MEMORY   (0 << 2)
 
@@ -36,6 +38,9 @@ void kfree(uint64_t v);
 void init_memory(void);
 bool map_page(uint64_t map, uint64_t virtual_address, uint64_t page, uint64_t page_attribute);
 void switch_vm(uint64_t map);
-bool setup_uvm(void);
+bool setup_uvm(uint64_t map, char *file_name);
+void free_page(uint64_t map, uint64_t vstart);
+void free_vm(uint64_t map);
+uint64_t read_pgd(void);
 
 #endif

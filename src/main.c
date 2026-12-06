@@ -8,6 +8,7 @@
 #include "handler.h"
 #include "file.h"
 #include "memory_management.h"
+#include "process.h"
 #include "board/board.h"
 
 void KMain(void)
@@ -32,15 +33,16 @@ void KMain(void)
     printk("We are at EL %u\r\n", (uint64_t)get_el());
     init_timer();
     init_interrupt_controller();
-    // enable_irq();
+    init_process();
+    enable_irq();
     /// USE FOR TESTING SYNC ERROR ///
     // char *p = (char *)0xffff000000000000; // define address is considered to be char.
     // *p = 1;
     // printk("This message shouldn't be printed.\r\n");
 
     // ASSERT(0);
-    while (1)
-    {
-        ;
-    }
+    // while (1)
+    // {
+    //     ;
+    // }
 }

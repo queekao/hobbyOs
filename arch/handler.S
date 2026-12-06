@@ -5,8 +5,34 @@
 .global read_timer_status
 .global set_timer_interval
 .global enable_irq
+.global pstart
 
 .balign 0x800 // forces the compiler to align the memory address
+
+.macro kernel_exit
+    // value in the trap frame will be loaded into this register
+    ldp x30, x0, [sp, #(16 * 15)]
+    msr sp_el0, x0
+    ldp x0, x1, [sp]
+    ldp x2, x3, [sp, #(16 * 1)]
+    ldp x4, x5, [sp, #(16 * 2)]
+    ldp x6, x7, [sp, #(16 * 3)]
+    ldp x8, x9, [sp, #(16 * 4)]
+    ldp x10, x11, [sp, #(16 * 5)]
+    ldp x12, x13, [sp, #(16 * 6)]
+    ldp x14, x15, [sp, #(16 * 7)]
+    ldp x16, x17, [sp, #(16 * 8)]
+    ldp x18, x19, [sp, #(16 * 9)]
+    ldp x20, x21, [sp, #(16 * 10)]
+    ldp x22, x23, [sp, #(16 * 11)]
+    ldp x24, x25, [sp, #(16 * 12)]
+    ldp x26, x27, [sp, #(16 * 13)]
+    ldp x28, x29, [sp, #(16 * 14)]
+
+    add sp, sp, #(36 * 8)
+    eret
+.endm
+
 vector_table:
 current_el_sp0_sync:
     b error
@@ -72,6 +98,17 @@ lower_el_aarch32_fiq:
 .balign 0x80
 lower_el_aarch32_serror:
     b error
+
+pstart:
+    mov sp, x0
+    
+trap_return:
+    // restore elr,spsr register
+    // ELR_EL1 and SPSR_EL1 follow x0-x30 and SP_EL0 at offsets 256 and 264.
+    ldp x0, x1, [sp, #(16 * 16)]
+    msr elr_el1, x0
+    msr spsr_el1, x1
+    kernel_exit
 
 sync_handler:
     sub sp, sp, #(32*8)// allocate storage for saving register
