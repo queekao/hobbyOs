@@ -4,6 +4,8 @@
 #include "irq.h"
 #include "lib.h"
 #include "uart.h"
+#include "handler.h"
+#include "syscall.h"
 void enable_timer(void);
 uint32_t read_timer_status(void);
 void set_timer_interval(uint32_t value);
@@ -92,24 +94,24 @@ static uint32_t get_irq_number(void)
 #endif
 }
 
-void handler(uint64_t numid, uint64_t esr, uint64_t elr)
+void handler(struct TrapFrame *tf)
 {
     uint32_t irq;
-    switch (numid)
+    switch (tf->trapno)
     {
     case SYNCHRONOUS_EXCEPTION:
-        /* code */
-        printk("sync error at %x: %x\r\n", elr, esr);
+        printk("sync error at %x: %x\r\n", tf->elr, tf->esr);
         while (1)
         {
         }
+        break;
     case IRQ_EXCEPTION:
 #if defined(BOARD_PI3)
 #if BOARD_PI3_USES_SYSTEM_TIMER
         irq = get_irq_number();
         if (irq & 1)
         {
-            time_interrupt_handler(esr);
+            time_interrupt_handler(tf->esr);
         }
         else if (irq & (1 << 19))
         {
@@ -129,7 +131,7 @@ void handler(uint64_t numid, uint64_t esr, uint64_t elr)
         // Bit 0 returning value for real pi3
         if (irq & (1) || irq & (1 << 1))
         {
-            time_interrupt_handler(esr);
+            time_interrupt_handler(tf->esr);
         }
         else
         {
@@ -154,7 +156,7 @@ void handler(uint64_t numid, uint64_t esr, uint64_t elr)
         // interrupt ID 1023
         if ((irq & 0x3ff) == TIMER_IRQ)
         {
-            time_interrupt_handler(esr);
+            time_interrupt_handler(tf->esr);
         }
         else
         {
@@ -172,9 +174,20 @@ void handler(uint64_t numid, uint64_t esr, uint64_t elr)
         }
 #endif
         break;
+    case SYSTEM_CALL_EXCEPTION:
+#if defined(BOARD_PI5)
+        // numid 3: AArch64 SVC (system-call) exception.
+        system_call(tf);
+        printk("Pi 5 system call: esr=%x elr=%x\r\n", tf->esr, tf->elr);
+        break;
+#else
+        // For the later pi3 and pi4 usage 
+        printk("system call exception: esr=%x elr=%x\r\n", tf->esr, tf->elr);
+        break;
+#endif
 
     default:
-        printk("unknown exception numid=%d esr=%x elr=%x\r\n", numid, esr, elr);
+        printk("unknown exception numid=%d esr=%x elr=%x\r\n", tf->trapno, tf->esr, tf->elr);
         while (1)
         {
         }

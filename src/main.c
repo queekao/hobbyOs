@@ -10,6 +10,7 @@
 #include "memory_management.h"
 #include "process.h"
 #include "board/board.h"
+#include "syscall.h"
 
 void KMain(void)
 {
@@ -17,13 +18,14 @@ void KMain(void)
     init_uart();
     init_memory();
     init_fs();
+    init_system_call();
     // allocate one page 2MB (NOTE: so the file size should be less than 2MB)
     void *p = kalloc();
     ASSERT(p != NULL);
 
-    if (load_file("CLUSTER.TXT", (uint64_t)p) == 0)
+    if (load_file("INIT.BIN", (uint64_t)p) == 0)
     {
-        printk("File data: %s\r\n", p);
+        printk("INIT.BIN loaded into kernel buffer\r\n");
     }
     write_string("Hello this is from ");
     write_string(BOARD_NAME);

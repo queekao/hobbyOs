@@ -1,8 +1,10 @@
 // https://developer.arm.com/documentation/100235/0004/the-cortex-m33-peripherals/security-attribution-and-memory-protection/mpu-memory-attribute-indirection-registers-0-and-1
 // .equ: a symbolic constant.
+
+// 2MB Block Descriptor of TABLE ENTRY:
 // 63                   48 47                            21 20         12 11          2 1 0
 // +----------------------+--------------------------------+-------------+------------+-+-+
-// |      Attributes      | Physical Address (Bits 47:21)  | Reserved/OA | Access Flag|0|1|
+// |  Execute/Permission  | Physical Address (Bits 47:21)  | Reserved/OA | Access Flag|0|1|
 // +-----------+----------+--------------------------------+-------------+------------+-+-+
 //                                                                                      | |
 //                                                           Descriptor Type (0=Block) ---+
@@ -41,6 +43,20 @@
 .global pmd_ram_ttbr1
 .global pmd_mmio0_ttbr1
 .global pmd_mmio1_ttbr1
+.global load_pgd
+.global read_pgd
+
+read_pgd:
+    mrs x0, ttbr0_el1
+    ret
+
+load_pgd:
+    msr ttbr0_el1, x0
+    tlbi vmalle1is
+    dsb ish
+    isb
+
+    ret
 
 enable_mmu:
     adr x0, pgd_ttbr1
@@ -53,6 +69,7 @@ enable_mmu:
     ldr x0, =TCR_VALUE
     msr tcr_el1, x0
 
+    // Invalidate TLB to apply new page table mappings
     dsb ishst
     tlbi vmalle1
     dsb ish
@@ -63,7 +80,7 @@ enable_mmu:
     orr x0, x0, #1
     msr sctlr_el1, x0
     isb
-    
+
     ret
 
 // Build the hierarchy common to every board. setup_board_mappings is supplied

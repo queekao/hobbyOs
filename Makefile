@@ -20,8 +20,8 @@ else
 $(error Unsupported BOARD '$(BOARD)'. Use BOARD=pi3, BOARD=pi4, or BOARD=pi5)
 endif
 
-CFLAGS  = -std=c99 -ffreestanding -mgeneral-regs-only -Iinclude $(addprefix -D,$(BOARD_DEFINE))
-ASFLAGS = -Iinclude $(addprefix -D,$(BOARD_DEFINE))
+CFLAGS  = -std=c99 -ffreestanding -mgeneral-regs-only -Iinclude $(addprefix -D,$(BOARD_DEFINE)) -MMD -MP
+ASFLAGS = -Iinclude $(addprefix -D,$(BOARD_DEFINE)) -MMD -MP
 LDFLAGS = -nostdlib -T link.lds
 
 C_SRCS := $(shell find src -name "*.c")
@@ -43,6 +43,9 @@ S_OBJS := $(S_SRCS:.S=.o)
 
 BOOT_OBJ := arch/boot.o # boot.o file must be first
 OBJS := $(BOOT_OBJ) $(filter-out $(BOOT_OBJ),$(S_OBJS)) $(C_SRCS:.c=.o)
+DEPFILES := $(OBJS:.o=.d)
+
+-include $(DEPFILES)
 
 all: kernel8.img
 
@@ -63,6 +66,7 @@ FORCE:
 
 clean:
 	find . -type f -name "*.o" -delete
+	find . -type f -name "*.d" -delete
 	rm -f  kernel kernel8.img
 
 .PHONY: all clean FORCE

@@ -61,6 +61,28 @@ picocom -b 115200 $(ls /dev/tty.usb* | head -n 1)
 
 The resulting boot image is `kernel8.img`.
 
+### User-program library
+
+`lib/build.sh` creates `lib/lib.a` from `lib/print.c` and `lib/syscall.S`. The
+user-program build in `init/build.sh` links this archive into `init/init`, then
+converts the executable to `init/init.bin`. The library provides user-side
+`printf()` and `writeu()`; the kernel handles the resulting system call. The
+kernel build does not link `lib.a`.
+
+To make the kernel load and run the user program, follow this order:
+
+1. Build `lib/lib.a` with `lib/build.sh`.
+2. Build `init/init.bin` with `init/build.sh`, which links in `lib.a`.
+3. Manually copy `init/init.bin` into the **root directory of the FAT16
+   partition** inside `../Image/disk.img`, using the name `INIT.BIN`. A copy
+   that remains only in the host's `init/` directory is not inside the disk
+   image.
+4. Rebuild the board image (for example, `make BOARD=pi5`) so the updated
+   `disk.img` is included in `kernel8.img`.
+
+The kernel loader supports `INIT.BIN` files up to 2 MiB and does not support
+subdirectories or long filenames.
+
 ## Disk image and FAT16 layout
 
 The disk image used by the build (`DISK_IMAGE`, default `../Image/disk.img`)
@@ -79,6 +101,35 @@ The cluster count is calculated from the FAT boot sector after accounting for
 the reserved sector, both FAT tables, and the root directory. These values were
 read from the disk image; update them if the image is repartitioned or
 reformatted.
+
+### Use the downloaded FAT16 image with Bochs
+
+Bochs can attach the raw FAT16 `.img` as an emulated IDE hard disk. From the
+repository root, set the disk entry in `bochsrc` to the downloaded image. This
+uses Bochs' documented [ATA hard disk configuration](https://bochs.sourceforge.io/doc/docbook/user/bochsrc.html):
+
+```ini
+ata0-master: type=disk, path="../Image/disk.img", mode=flat, cylinders=101, heads=16, spt=63, translation=none
+boot: disk
+```
+
+The geometry is `101 × 16 × 63` sectors, matching the image size and the FAT16
+partition that starts at LBA 63. Then start Bochs with:
+
+```sh
+bochs -q -f ./bochsrc
+```
+
+Bochs presents the image to its emulated x86 machine as an ATA disk. The BIOS
+starts at the image's MBR, which locates the FAT16 partition and transfers
+control to its boot sector. This lets you observe or boot the x86 boot code
+contained in the image. Bochs is an x86 emulator; it does **not** run the
+Raspberry Pi AArch64 `kernel8.img`. The Pi kernel uses the FAT16 image as data
+through its own filesystem loader.
+
+The kernel's loader expects the user program in the FAT16 root as `INIT.BIN`;
+it supports files up to `PAGE_SIZE` (2 MiB), but not subdirectories or long
+filenames.
 
 FAT16 reserves cluster IDs `0` and `1`, so they do not identify file data.
 The first usable data cluster is ID `2`; with 25,378 data clusters, this volume's

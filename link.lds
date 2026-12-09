@@ -29,7 +29,8 @@ SECTIONS
     /* End of file-backed kernel bytes; the disk image is appended here. */
     kernel_file_end = ADDR(.data) + SIZEOF(.data);
 
-    /* Contains uninitialized globals. */
+    /* Contains uninitialized globals. disk.img*/
+    /*. = ALIGN(16);*/
     .bss : {
         bss_start = .;
         *(.bss)

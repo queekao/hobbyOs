@@ -2,3 +2,7 @@
 *.o
 kernel
 build
+*.d
+/init/init
+/init/init.bin
+lib.a

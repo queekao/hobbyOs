@@ -1,20 +1,9 @@
 #ifndef _PROCESS_H
 #define _PROCESS_H
 
-#include "handler.h"
 #include "file.h"
 #include "lib.h"
-
-// Layout expected by arch/handler.S: x0-x30, SP_EL0, ELR_EL1, SPSR_EL1,
-// followed by padding so the initial frame is 16-byte aligned and 288 bytes.
-struct TrapFrame
-{
-    uint64_t x[31];
-    uint64_t sp_el0;
-    uint64_t elr;
-    uint64_t spsr;
-    uint64_t reserved[2];
-};
+#include "trapframe.h"
 
 struct Process
 {

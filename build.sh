@@ -13,4 +13,4 @@ aarch64-unknown-linux-gnu-objcopy -O binary kernel kernel8.img
 # 1. Check the kernel processing: aarch64-unknown-linux-gnu-nm -n kernel
 # 2. Inspect Binaries: aarch64-unknown-linux-gnu-readelf -S kernel,  aarch64-unknown-linux-gnu-nm kernel
 # 3. Read ELF header: aarch64-unknown-linux-gnu-readelf -h kernel
-# 3. disassemble the .img to code: aarch64-unknown-linux-gnu-objdump -d kernel
+# 3. disassemble the kernel: aarch64-unknown-linux-gnu-objdump -d kernel

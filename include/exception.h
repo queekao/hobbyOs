@@ -5,8 +5,9 @@ typedef enum
 {
     SYNCHRONOUS_EXCEPTION = 1,
     IRQ_EXCEPTION = 2,
-    FIQ_EXCEPTION = 3,
-    SERROR_EXCEPTION = 4
+    SYSTEM_CALL_EXCEPTION = 3,
+    FIQ_EXCEPTION = 4,
+    SERROR_EXCEPTION = 5
 } ExceptionType;
 
 #endif

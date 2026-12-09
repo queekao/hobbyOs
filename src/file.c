@@ -218,6 +218,11 @@ int load_file(char *path, uint64_t addr)
         file_size = dir_entry[index].file_size;
         cluster_index = dir_entry[index].cluster_index;
 
+        if (file_size > PAGE_SIZE)
+        {
+            return -1;
+        }
+
         if (read_file(cluster_index, (void *)addr, file_size) == file_size)
         {
             ret = 0;

@@ -1,7 +1,9 @@
 #include "process.h"
+#include "handler.h"
 #include "memory_management.h"
 #include "debug.h"
 #include "stddef.h"
+#include "print.h"
 
 static struct Process process_table[NUM_PROC];
 static int pid_num = 1;
@@ -30,6 +32,7 @@ static void init_idle_process(void)
     process->pid = 0;
     process->page_map = P2V(read_pgd());
 }
+
 static struct Process *alloc_new_process(void)
 {
     struct Process *process;
@@ -56,7 +59,7 @@ static struct Process *alloc_new_process(void)
     return process;
 }
 
-static void init_user_process(void)
+static bool init_user_process(void)
 {
     struct Process *process;
     void *code_page;
@@ -65,8 +68,7 @@ static void init_user_process(void)
     process = alloc_new_process();
     ASSERT(process != NULL);
 
-    // Start with a minimal EL0 test program: `b .` (branch to itself).
-    // CLUSTER.TXT is filesystem data and cannot be executed as a program.
+    // Load the user executable from the FAT16 root directory.
     code_page = kalloc();
     user_stack_page = kalloc();
     ASSERT(code_page != NULL);
@@ -74,16 +76,30 @@ static void init_user_process(void)
 
     memset(code_page, 0, PAGE_SIZE);
     memset(user_stack_page, 0, PAGE_SIZE);
-    *(uint32_t *)code_page = 0x14000000;
+    if (load_file("INIT.BIN", (uint64_t)code_page) != 0)
+    {
+        printk("Cannot load INIT.BIN (missing, unreadable, or larger than 2 MiB)\r\n");
+        kfree((uint64_t)code_page);
+        kfree((uint64_t)user_stack_page);
+        kfree(process->page_map);
+        kfree(process->stack);
+        memset(process, 0, sizeof(*process));
+        return false;
+    }
 
-    ASSERT(map_page(process->page_map, 0x400000, V2P(code_page),
-                    ENTRY_V | USER | NORMAL_MEMORY | ENTRY_ACCESSED));
-    ASSERT(map_page(process->page_map, 0x600000, V2P(user_stack_page),
-                    ENTRY_V | USER | NORMAL_MEMORY | ENTRY_ACCESSED));
+    if (!map_page(process->page_map, 0x400000, V2P(code_page),
+                  ENTRY_V | USER | NORMAL_MEMORY | ENTRY_ACCESSED) ||
+        !map_page(process->page_map, 0x600000, V2P(user_stack_page),
+                  ENTRY_V | USER | NORMAL_MEMORY | ENTRY_ACCESSED))
+    {
+        printk("Cannot map INIT.BIN or its user stack\r\n");
+        return false;
+    }
 
     process->tf->elr = 0x400000;
     process->tf->sp_el0 = 0x800000;
     process->state = PROC_READY;
+    return true;
 }
 
 void launch(void)
@@ -95,6 +111,9 @@ void launch(void)
 void init_process(void)
 {
     init_idle_process();
-    init_user_process();
+    if (!init_user_process())
+    {
+        return;
+    }
     launch();
 }
