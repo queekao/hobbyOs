@@ -7,11 +7,19 @@
 
 struct Process
 {
+    struct List *next;
     int pid;
     int state;
+    uint64_t context;
     uint64_t page_map; // Store in global directory table which is read by ttbr0 register (user space)
     uint64_t stack; // The stack memory holds function data (e.g. local variables, saved registers.)
     struct TrapFrame *tf; // trap frame: save context when get from el0 to el1. (CPU stack from the exception)
+};
+
+struct ProcessControl
+{
+    struct Process *current_process;
+    struct HeadList ready_list;
 };
 
 #define STACK_SIZE (2 * 1024 * 1024)
@@ -22,5 +30,9 @@ struct Process
 #define PROC_READY 3
 
 void init_process(void);
+struct ProcessControl *get_pc(void);
+void yield(void);
+void swap(uint64_t *prev, uint64_t next);
+void trap_return(void);
 
 #endif

@@ -3,6 +3,22 @@
 #define _LIB_H
 
 #include "stdint.h"
+#include "stdbool.h"
+
+struct List
+{
+    struct List *next;
+};
+
+struct HeadList
+{
+    struct List *next;
+    struct List *tail;
+};
+
+void append_list_tail(struct HeadList *list, struct List *item);
+struct List *remove_list_head(struct HeadList *list);
+bool is_list_empty(struct HeadList *list);
 
 void delay(uint64_t value);
 void out_word(uint64_t addr, uint32_t value);

@@ -6,6 +6,7 @@
 #include "uart.h"
 #include "handler.h"
 #include "syscall.h"
+#include "process.h"
 void enable_timer(void);
 uint32_t read_timer_status(void);
 void set_timer_interval(uint32_t value);
@@ -75,7 +76,7 @@ static void time_interrupt_handler(uint64_t esr)
         ticks++; // Make sure interrupt is called each 100ms.
         if (ticks % 100 == 0)
         {
-            printk("timer %d %x\r\n", ticks, esr);
+            // printk("timer %d %x\r\n", ticks, esr);
         }
         // set the timer value
         set_timer_interval(timer_interval);
@@ -97,6 +98,7 @@ static uint32_t get_irq_number(void)
 void handler(struct TrapFrame *tf)
 {
     uint32_t irq;
+    int schedule = 0;
     switch (tf->trapno)
     {
     case SYNCHRONOUS_EXCEPTION:
@@ -157,6 +159,7 @@ void handler(struct TrapFrame *tf)
         if ((irq & 0x3ff) == TIMER_IRQ)
         {
             time_interrupt_handler(tf->esr);
+            schedule = 1;
         }
         else
         {
@@ -178,7 +181,7 @@ void handler(struct TrapFrame *tf)
 #if defined(BOARD_PI5)
         // numid 3: AArch64 SVC (system-call) exception.
         system_call(tf);
-        printk("Pi 5 system call: esr=%x elr=%x\r\n", tf->esr, tf->elr);
+        // printk("Pi 5 system call: esr=%x elr=%x\r\n", tf->esr, tf->elr);
         break;
 #else
         // For the later pi3 and pi4 usage 
@@ -191,5 +194,8 @@ void handler(struct TrapFrame *tf)
         while (1)
         {
         }
+    }
+    if (schedule == 1){
+        yield();
     }
 }

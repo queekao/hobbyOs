@@ -4,10 +4,17 @@
 #include "debug.h"
 #include "stddef.h"
 #include "print.h"
+#include "lib.h"
 
 static struct Process process_table[NUM_PROC];
 static int pid_num = 1;
+static struct ProcessControl pc;
 void pstart(struct TrapFrame *tf);
+
+struct ProcessControl *get_pc()
+{
+    return &pc;
+}
 
 static struct Process *find_unused_process(void)
 {
@@ -26,11 +33,15 @@ static struct Process *find_unused_process(void)
 static void init_idle_process(void)
 {
     struct Process *process;
+    struct ProcessControl *process_control;
     process = find_unused_process();
     ASSERT(process == &process_table[0]);
     process->state = PROC_RUNNING;
     process->pid = 0;
     process->page_map = P2V(read_pgd());
+
+    process_control = get_pc();
+    process_control->current_process = process;
 }
 
 static struct Process *alloc_new_process(void)
@@ -47,6 +58,9 @@ static struct Process *alloc_new_process(void)
     process->state = PROC_INIT;
     process->pid = pid_num++;
 
+    process->context = process->stack + PAGE_SIZE - sizeof(struct TrapFrame) - 12 * 8;
+    *(uint64_t *)(process->context + 11 * 8) = (uint64_t)trap_return; // trap_return loaded into x30
+
     // Running in the el0
     process->tf = (struct TrapFrame *)(process->stack + PAGE_SIZE - sizeof(struct TrapFrame)); // set the trap frame at top of the stack for user space
     process->tf->elr = 0x400000;
@@ -62,11 +76,19 @@ static struct Process *alloc_new_process(void)
 static bool init_user_process(void)
 {
     struct Process *process;
+    struct ProcessControl *process_control;
+    struct HeadList *list;
+
     void *code_page;
     void *user_stack_page;
 
     process = alloc_new_process();
+    process_control = get_pc();
     ASSERT(process != NULL);
+    ASSERT(process_control != NULL);
+    list = &process_control->ready_list;
+    process->state = PROC_READY;
+    append_list_tail(list, (struct List *)process);
 
     // Load the user executable from the FAT16 root directory.
     code_page = kalloc();
@@ -102,11 +124,11 @@ static bool init_user_process(void)
     return true;
 }
 
-void launch(void)
-{
-    switch_vm(process_table[1].page_map);
-    pstart(process_table[1].tf);
-}
+// void launch(void)
+// {
+//     switch_vm(process_table[1].page_map); 
+//     pstart(process_table[1].tf); // switch stack pointer to process 1's trapframe
+// }
 
 void init_process(void)
 {
@@ -115,5 +137,60 @@ void init_process(void)
     {
         return;
     }
-    launch();
+    // launch();
+}
+static void switch_process(struct Process *prev, struct Process *current)
+{
+    switch_vm(current->page_map); // switch to process 1's page
+    swap(&prev->context, current->context);
+}
+
+static void schedule(void)
+{
+    struct Process *prev_proc;
+    struct Process *current_proc;
+    struct ProcessControl *process_control;
+    struct HeadList *list;
+
+    process_control = get_pc();
+    list = &process_control->ready_list;
+    prev_proc = process_control->current_process;
+
+    if (is_list_empty(list))
+    {
+        current_proc = &process_table[0];
+    }
+    else
+    {
+        current_proc = (struct Process *)remove_list_head(list);
+    }
+    current_proc->state = PROC_RUNNING;
+    process_control->current_process = current_proc;
+
+    switch_process(prev_proc, current_proc);
+}
+
+void yield()
+{
+    struct Process *process;
+    struct ProcessControl *process_control;
+    struct HeadList *list;
+
+    process_control = get_pc();
+    list = &process_control->ready_list;
+
+    if (is_list_empty(list))
+    {
+        return;
+    }
+
+    process = process_control->current_process;
+    process->state = PROC_READY;
+
+    if (process->pid != 0)
+    {
+        append_list_tail(list, (struct List *)process);
+    }
+
+    schedule();
 }
