@@ -2,8 +2,11 @@
 #include "print.h"
 #include "stddef.h"
 #include <stdbool.h>
+#include "handler.h"
+#include "process.h"
 
 static SYSTEMCALL system_calls[10];
+static uint8_t system_call_arg_counts[10];
 
 #define USER_ADDRESS_START 0x400000ULL
 #define USER_ADDRESS_END   0x800000ULL
@@ -80,26 +83,51 @@ static int sys_write(int64_t *argptr)
     return (int)written;
 }
 
+static int sys_sleep(int64_t *argptr){
+    uint64_t ticks;
+    uint64_t old_ticks;
+    uint64_t sleep_ticks = argptr[0];
+
+    ticks = get_ticks();
+    old_ticks = ticks;
+
+    while (ticks - old_ticks < sleep_ticks)
+    {
+        sleep(-1); // waiting for ticks
+        ticks = get_ticks();
+    }
+    return 0;
+}
+
 void system_call(struct TrapFrame *tf)
 {
     uint64_t index = tf->x[8];
-    int64_t param_count = (int64_t)tf->x[0];
+    int64_t param_count = (int64_t)tf->x[0]; // the argument pass from user syscall
     uint64_t user_argptr = tf->x[1];
-    uint64_t arg0;
-    uint64_t arg1;
-    int64_t args[2];
+    uint64_t arg_value;
+    int64_t args[2] = {0, 0};
 
-    if (param_count != 2 || index >= sizeof(system_calls) / sizeof(system_calls[0]) ||
-        system_calls[index] == NULL || !is_user_range(user_argptr, sizeof(args)) ||
-        !copy_user_u64(user_argptr, &arg0) ||
-        !copy_user_u64(user_argptr + sizeof(arg0), &arg1))
+    if (param_count < 0 || index >= sizeof(system_calls) / sizeof(system_calls[0]) ||
+        system_calls[index] == NULL ||
+        (uint64_t)param_count != system_call_arg_counts[index] ||
+        (uint64_t)param_count > sizeof(args) / sizeof(args[0]) ||
+        !is_user_range(user_argptr, (uint64_t)param_count * sizeof(args[0])))
     {
+        // Reject invalid syscall
         tf->x[0] = (uint64_t)-1;
         return;
     }
 
-    args[0] = (int64_t)arg0;
-    args[1] = (int64_t)arg1;
+    for (int64_t i = 0; i < param_count; i++)
+    {
+        if (!copy_user_u64(user_argptr + (uint64_t)i * sizeof(args[0]), &arg_value))
+        {
+            tf->x[0] = (uint64_t)-1;
+            return;
+        }
+        args[i] = (int64_t)arg_value;
+    }
+
     tf->x[0] = (uint64_t)system_calls[index](args);
 }
 
@@ -107,4 +135,7 @@ void init_system_call(void)
 {
     // Save the system call function
     system_calls[0] = sys_write;
+    system_call_arg_counts[0] = 2;
+    system_calls[1] = sys_sleep;
+    system_call_arg_counts[1] = 1;
 }

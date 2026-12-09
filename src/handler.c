@@ -62,6 +62,7 @@ static void time_interrupt_handler(uint64_t esr)
     if (mask & 1)
     {
         ticks++;
+        wake_up(-1);
         if (ticks % 100 == 0)
         {
             printk("timer %d %x\r\n", ticks, esr);
@@ -74,6 +75,7 @@ static void time_interrupt_handler(uint64_t esr)
     if (status & (1 << 2))
     {
         ticks++; // Make sure interrupt is called each 100ms.
+        wake_up(-1);
         if (ticks % 100 == 0)
         {
             // printk("timer %d %x\r\n", ticks, esr);
@@ -93,6 +95,11 @@ static uint32_t get_irq_number(void)
 #else
     return 0;
 #endif
+}
+
+uint64_t get_ticks(void)
+{
+    return ticks;
 }
 
 void handler(struct TrapFrame *tf)
@@ -184,7 +191,7 @@ void handler(struct TrapFrame *tf)
         // printk("Pi 5 system call: esr=%x elr=%x\r\n", tf->esr, tf->elr);
         break;
 #else
-        // For the later pi3 and pi4 usage 
+        // For the later pi3 and pi4 usage
         printk("system call exception: esr=%x elr=%x\r\n", tf->esr, tf->elr);
         break;
 #endif
@@ -195,7 +202,8 @@ void handler(struct TrapFrame *tf)
         {
         }
     }
-    if (schedule == 1){
+    if (schedule == 1)
+    {
         yield();
     }
 }

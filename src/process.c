@@ -126,7 +126,7 @@ static bool init_user_process(void)
 
 // void launch(void)
 // {
-//     switch_vm(process_table[1].page_map); 
+//     switch_vm(process_table[1].page_map);
 //     pstart(process_table[1].tf); // switch stack pointer to process 1's trapframe
 // }
 
@@ -193,4 +193,39 @@ void yield()
     }
 
     schedule();
+}
+
+void sleep(int wait)
+{
+    struct Process *process;
+    struct ProcessControl *process_control;
+
+    process_control = get_pc();
+    process = process_control->current_process;
+    process->state = PROC_SLEEP;
+    process->wait = wait;
+
+    append_list_tail(&process_control->wait_list, (struct List *)process);
+    schedule();
+}
+
+void wake_up(int wait)
+{
+    struct Process *process;
+    struct ProcessControl *process_control;
+    struct HeadList *ready_list;
+    struct HeadList *wait_list;
+
+    process_control = get_pc();
+    ready_list = &process_control->ready_list;
+    wait_list = &process_control->wait_list;
+
+    process = (struct Process*)remove_list(wait_list, wait);
+    
+    while (process != NULL)
+    {
+        process->state = PROC_READY;
+        append_list_tail(ready_list, (struct List*)process);
+        process = (struct Process *)remove_list(wait_list, wait);
+    }
 }

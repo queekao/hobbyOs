@@ -4,12 +4,13 @@ int main(void)
     uint64_t counter = 0;
     while (1)
     {
-        if (counter % 10000000 == 0)
-        {
+        // if (counter % 10000000 == 0)
+        // {
 
-            printf("User process %u\r\n", counter);
-        }
-        counter++;
+        printf("User process %u\r\n", counter);
+        sleepu(100);
+        // }
+        // counter++;
     }
 
     return 0;
