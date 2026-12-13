@@ -58,7 +58,7 @@ static struct Process *alloc_new_process(void)
     process->state = PROC_INIT;
     process->pid = pid_num++;
 
-    process->context = process->stack + PAGE_SIZE - sizeof(struct TrapFrame) - 12 * 8;
+    process->context = process->stack + PAGE_SIZE - sizeof(struct TrapFrame) - 12 * 8; // place the trapFrame at the stack's top
     *(uint64_t *)(process->context + 11 * 8) = (uint64_t)trap_return; // trap_return loaded into x30
 
     // Running in the el0
@@ -73,6 +73,7 @@ static struct Process *alloc_new_process(void)
     return process;
 }
 
+// Put the init.bin process into ready_list of the processes
 static bool init_user_process(void)
 {
     struct Process *process;
@@ -139,6 +140,7 @@ void init_process(void)
     }
     // launch();
 }
+
 static void switch_process(struct Process *prev, struct Process *current)
 {
     switch_vm(current->page_map); // switch to process 1's page
@@ -227,5 +229,46 @@ void wake_up(int wait)
         process->state = PROC_READY;
         append_list_tail(ready_list, (struct List*)process);
         process = (struct Process *)remove_list(wait_list, wait);
+    }
+}
+
+void exit(void)
+{
+    struct Process *process;
+    struct ProcessControl *process_control;
+
+    process_control = get_pc();
+    process = process_control->current_process;
+    process->state = PROC_KILLED;
+    process->wait = process->pid;
+
+    append_list_tail(&process_control->kill_list, (struct List *)process);
+
+    wake_up(-3);
+    schedule();
+}
+
+void wait(int pid) {
+    struct Process *process;
+    struct ProcessControl *process_control;
+    struct HeadList *list;
+
+    process_control = get_pc();
+    list = &process_control->kill_list;
+
+    while (1)
+    {
+        if(!is_list_empty(list)) {
+            process = (struct Process *)remove_list(list, pid);
+            if (process != NULL) {
+                // Clear up the process
+                ASSERT(process->state == PROC_KILLED);
+                kfree(process->stack);
+                free_vm(process->page_map);
+                memset(process, 0, sizeof(struct Process));
+                break;
+            }
+        }
+        sleep(-3);
     }
 }

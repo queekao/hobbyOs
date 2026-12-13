@@ -106,12 +106,22 @@ void handler(struct TrapFrame *tf)
 {
     uint32_t irq;
     int schedule = 0;
+    struct ProcessControl *process_control;
     switch (tf->trapno)
     {
     case SYNCHRONOUS_EXCEPTION:
-        printk("sync error at %x: %x\r\n", tf->elr, tf->esr);
-        while (1)
+        if ((tf->spsr & 0xf) == 0)
         {
+            process_control = get_pc();
+            printk("sync error occurs in process %d\r\n", (int64_t)process_control->current_process->pid);
+            exit();
+        }
+        else
+        {
+            printk("sync error at %x: %x\r\n", tf->elr, tf->esr);
+            while (1)
+            {
+            }
         }
         break;
     case IRQ_EXCEPTION:

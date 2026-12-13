@@ -19,6 +19,8 @@ void append_list_tail(struct HeadList *list, struct List *item)
     }
 }
 
+// Remove and return the first item, or return NULL if the list is empty.
+// Keep the tail pointer correct when removing the only item.
 struct List *remove_list_head(struct HeadList *list)
 {
     struct List *item;
@@ -38,6 +40,8 @@ struct List *remove_list_head(struct HeadList *list)
 
     return item;
 }
+// Remove and return the first process whose wait value matches; return NULL
+// when no process matches. Update the tail when the removed process was last.
 struct List *remove_list(struct HeadList *list, int wait)
 {
     struct List *current = list->next;

@@ -9,8 +9,8 @@ static SYSTEMCALL system_calls[10];
 static uint8_t system_call_arg_counts[10];
 
 #define USER_ADDRESS_START 0x400000ULL
-#define USER_ADDRESS_END   0x800000ULL
-#define WRITE_BUFFER_SIZE  128
+#define USER_ADDRESS_END 0x800000ULL
+#define WRITE_BUFFER_SIZE 128
 
 static bool is_user_range(uint64_t address, uint64_t size)
 {
@@ -83,7 +83,8 @@ static int sys_write(int64_t *argptr)
     return (int)written;
 }
 
-static int sys_sleep(int64_t *argptr){
+static int sys_sleep(int64_t *argptr)
+{
     uint64_t ticks;
     uint64_t old_ticks;
     uint64_t sleep_ticks = argptr[0];
@@ -96,6 +97,18 @@ static int sys_sleep(int64_t *argptr){
         sleep(-1); // waiting for ticks
         ticks = get_ticks();
     }
+    return 0;
+}
+
+static int sys_exit(int64_t *argptr)
+{
+    exit();
+    return 0;
+}
+
+static int sys_wait(int64_t *argptr)
+{
+    wait(argptr[0]);
     return 0;
 }
 
@@ -133,9 +146,13 @@ void system_call(struct TrapFrame *tf)
 
 void init_system_call(void)
 {
-    // Save the system call function
+    // Save the system call function the arg is from x0
     system_calls[0] = sys_write;
-    system_call_arg_counts[0] = 2;
+    system_call_arg_counts[0] = 2; 
     system_calls[1] = sys_sleep;
     system_call_arg_counts[1] = 1;
+    system_calls[2] = sys_exit;
+    system_call_arg_counts[2] = 0;
+    system_calls[3] = sys_wait;
+    system_call_arg_counts[3] = 1;
 }
